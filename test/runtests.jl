@@ -272,4 +272,52 @@ const CIVIL = [11, 12, 17, 3, 1, 4, 0]
         # equal coduals ⇒ arithmetic mean of the indices (exercise, ch. 13)
         @test composite_index([[0, 0, 1, 0], [0, 0, 0, 1]]) ≈ (200 / 3 + 100) / 2
     end
+
+    @testset "composite_summary" begin
+        table(r) = sprint(show, MIME("text/plain"), r)
+        column(r, field) = [getfield(q, field) for q in r.questions]
+
+        # the summary only gathers the results of the other functions
+        r = composite_summary(EDUCATION)
+        @test r.index == composite_index(EDUCATION)
+        @test column(r, :question) == 1:7
+        @test column(r, :index) == ordinal_index.(EDUCATION)
+        @test column(r, :centrum) == centrum.(EDUCATION)
+        @test column(r, :codual) == codual.(EDUCATION)
+        @test column(r, :weight) == endogenous_weights(EDUCATION)
+        @test column(r, :contribution) == contributions(EDUCATION)
+        @test !any(column(r, :tied))
+        @test !occursin("*", table(r))
+
+        # names and printed table
+        r = composite_summary([POLITICAL, CIVIL]; names = ["Political", "Civil"])
+        @test table(r) == """
+            Composite index (c-index): 30.55
+
+             Question    Index   Centrum   Codual   Weight   Contribution
+             Political   33.33         3   0.3618   0.5293          +3.12
+             Civil       27.43         3   0.3218   0.4707          -2.78"""
+        @test sprint(show, r) == "CompositeSummary(index = 30.55, 2 questions)"
+        @test_throws DimensionMismatch composite_summary([POLITICAL, CIVIL]; names = ["Political"])
+
+        # tied questions are marked, and the note states the codual used
+        survey = [[0, 0, 10, 0, 0], [0, 1, 3, 4, 2], [1, 2, 4, 2, 1]]
+        @test_throws AmbiguousDualError composite_summary(survey)
+        choice = [1 => :lower, 3 => :upper]
+        r = composite_summary(survey; ambiguous = choice)
+        @test r.index == composite_index(survey; ambiguous = choice)
+        @test column(r, :tied) == [true, false, true]
+        @test column(r, :weight) == endogenous_weights(survey; ambiguous = choice)
+        @test occursin("Question 1 is tied: its codual can be 0.0000 or 1.0000; 0.0000 was used", table(r))
+        @test occursin("Question 3 is tied: its codual can be 0.3631 or 0.6369; 0.6369 was used", table(r))
+        @test !occursin("Question 2 is tied", table(r))
+
+        # pair centrum, undefined contribution, empty questionnaire
+        @test occursin("2-3", table(composite_summary([fill(0.25, 4), [0, 0, 0, 1]])))
+        r = composite_summary([[0, 0, 1]])
+        @test isnan(only(r.questions).contribution)
+        @test occursin("NaN", table(r))
+        @test sprint(show, r) == "CompositeSummary(index = 100.00, 1 question)"
+        @test_throws ArgumentError composite_summary(Vector{Float64}[])
+    end
 end

@@ -142,4 +142,5 @@ composite_index(retail; ambiguous = :lower), composite_index(retail; ambiguous =
 endogenous_weights
 composite_index
 contributions
+composite_summary
 ```

@@ -30,6 +30,13 @@ function _root_choices(ambiguous, ds, ties)
     return choices
 end
 
+# Codual of each question, and the positions of the tied ones.
+function _resolved_coduals(ds; ambiguous = :error, kw...)
+    ties = findall(d -> _is_ambiguous(d; kw...), ds)
+    choices = _root_choices(ambiguous, ds, ties)
+    return [codual(d; ambiguous = side, kw...) for (d, side) in zip(ds, choices)], ties
+end
+
 """
     endogenous_weights(qs; ambiguous = :error, atol = √eps)
 
@@ -65,12 +72,9 @@ julia> round.(endogenous_weights(qs; ambiguous = [1 => :lower, 3 => :upper]), di
 
 Source: Peñaloza (2012a); Peñaloza & Macedo (2012).
 """
-function endogenous_weights(qs; ambiguous = :error, kw...)
+function endogenous_weights(qs; kw...)
     _check_questionnaire(qs)
-    ds = _questionnaire(qs)
-    ties = findall(d -> _is_ambiguous(d; kw...), ds)
-    choices = _root_choices(ambiguous, ds, ties)
-    c = [codual(d; ambiguous = side, kw...) for (d, side) in zip(ds, choices)]
+    c, _ = _resolved_coduals(_questionnaire(qs); kw...)
     s = sum(c)
     s > 0 || throw(DomainError(c, "all coduals are zero; the endogenous weights are undefined"))
     return c ./ s
