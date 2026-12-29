@@ -2,7 +2,7 @@ using OrdinalStatistics
 using Test
 using CategoricalArrays
 
-# Reference data from the lecture notes (Peñaloza 2012a; Peñaloza & Macedo 2012).
+# Example data; the expected results below were checked by hand.
 const EDUCATION = [
     [0, 0, 0, 1, 0],             # literacy
     [0, 1, 0, 0, 0],             # numeracy
@@ -126,36 +126,40 @@ const CIVIL = [11, 12, 17, 3, 1, 4, 0]
         @test quadratic_variability(CIVIL) ≈ 0.8730 atol = 1e-4
         @test quadratic_variability([0.1, 0.5, 0.1, 0.2, 0.1]) ≈ 0.85
 
-        for v in (modal_variability, quadratic_variability, normalized_entropy, q -> renyi_variability(q, 3))
+        for v in (modal_variability, quadratic_variability, normalized_entropy,
+                  q -> tsallis_variability(q, 3), q -> renyi_variability(q, 3))
             @test v([0, 0, 1, 0]) ≈ 0 atol = 1e-12
             @test v(fill(0.25, 4)) ≈ 1
         end
-        @test renyi_variability(x, 2) ≈ quadratic_variability(x)
-        @test_throws DomainError renyi_variability(x, 1)
-        @test_throws DomainError renyi_variability(x, Inf)
-        # ordering υ² ≥ υ^∞ (exercise, ch. 2)
+        @test tsallis_variability(x, 2) ≈ quadratic_variability(x)
+        @test renyi_variability(x, 2) ≈ -log(0.5328) / log(4)
+        for v in (tsallis_variability, renyi_variability)
+            # both approach the normalized entropy as θ → 1
+            @test v(x, 1 + 1e-6) ≈ normalized_entropy(x) atol = 1e-5
+            @test v(x, 3) > v(reverse([0.01, 0.02, 0.95, 0.02]), 3)
+            @test_throws DomainError v(x, 1)
+            @test_throws DomainError v(x, Inf)
+        end
+        # ordering υ² ≥ υ^∞
         @test quadratic_variability(x) ≥ modal_variability(x)
     end
 
     @testset "dual and codual" begin
-        # Peñaloza (2012a), education
         coduals = [1.0, 0.0, 0.1938, 0.8644, 0.3064, 0.7850, 0.2764]
         for (f, c) in zip(EDUCATION, coduals)
             @test codual(f) ≈ c atol = 1e-4
             @test dual(f) + codual(f) ≈ 1
         end
-        # Peñaloza & Macedo (2012), democracy
         @test dual(POLITICAL) ≈ 0.6382 atol = 1e-4
         @test dual(CIVIL) ≈ 0.6782 atol = 1e-4
         @test codual(POLITICAL) ≈ 0.3618 atol = 1e-4
         @test codual(CIVIL) ≈ 0.3218 atol = 1e-4
-        # worked examples, ch. 3
         @test dual([0.1, 0.5, 0.1, 0.2, 0.1]) ≈ 0.6936 atol = 1e-4
         @test dual([5, 5, 50, 60, 80]) ≈ 0.3115 atol = 1e-4
         # concentrated distributions, m = 5
         @test codual([0, 0, 0, 1, 0]) ≈ 1
         @test codual([0, 1, 0, 0, 0]) ≈ 0 atol = 1e-12
-        # retail Q6 and the PCA example
+        # answers on one side or at both ends of the scale
         @test codual([0, 0, 0.8, 0.2]) ≈ 0.8786 atol = 1e-4
         @test codual([0.2, 0, 0, 0, 0.8]) ≈ 0.8873 atol = 1e-4
         @test codual([0.8, 0, 0, 0, 0.2]) ≈ 0.1127 atol = 1e-4
@@ -172,14 +176,23 @@ const CIVIL = [11, 12, 17, 3, 1, 4, 0]
         @test codual(q4; ambiguous = :upper) ≈ 0.7887 atol = 1e-4
         @test codual(q4; ambiguous = :lower) ≈ 0.2113 atol = 1e-4
         @test_throws ArgumentError codual(q4; ambiguous = :foo)
-        @test sprint(showerror, AmbiguousDualError(OrdinalDistribution(q4))) isa String
+        msg = sprint(showerror, AmbiguousDualError(OrdinalDistribution(q4)))
+        @test occursin("0.2113 or 0.7887", msg)
+        @test !occursin("question", msg)
+        # unanimous middle answer: the roots are 0 and 1
+        middle = [0, 0, 10, 0, 0]
+        @test_throws AmbiguousDualError codual(middle)
+        @test codual(middle; ambiguous = :lower) == 0
+        @test codual(middle; ambiguous = :upper) == 1
+        # a tie does not require symmetry; one more answer resolves it
+        @test_throws AmbiguousDualError codual([2, 1, 4, 0, 3])
+        @test codual([1, 2, 4, 2, 2]) ≈ 0.6113 atol = 1e-4
         # uniform: both roots equal ½, no ambiguity to resolve
         @test codual(fill(0.25, 4)) ≈ 0.5
         @test codual(fill(0.2, 5)) ≈ 0.5
     end
 
     @testset "c-index" begin
-        # Peñaloza (2012a), education
         @test composite_index(EDUCATION) ≈ 54.92 atol = 5e-3
         @test all(isapprox.(endogenous_weights(EDUCATION),
                             [0.292, 0.0, 0.057, 0.252, 0.089, 0.229, 0.081]; atol = 1e-3))
@@ -195,7 +208,6 @@ const CIVIL = [11, 12, 17, 3, 1, 4, 0]
             @test Δ[q] ≈ Γ - composite_index(EDUCATION[setdiff(1:7, q)])
         end
 
-        # Peñaloza & Macedo (2012), democracy
         dem = [POLITICAL, CIVIL]
         @test all(isapprox.(endogenous_weights(dem), [0.5293, 0.4707]; atol = 1e-4))
         @test composite_index(dem) ≈ 30.55 atol = 5e-3
@@ -210,13 +222,104 @@ const CIVIL = [11, 12, 17, 3, 1, 4, 0]
         @test_throws AmbiguousDualError composite_index(retail)
         @test composite_index(retail; ambiguous = :upper) ≈ 61.20 atol = 5e-3
         @test composite_index(retail; ambiguous = :lower) ≈ 63.38 atol = 5e-3
+        @test_throws ArgumentError composite_index(retail; ambiguous = :foo)
+
+        # the error names every tied question (retail Q1 is uniform, hence not tied)
+        caught(f, qs) = try
+            f(qs)
+            nothing
+        catch e
+            e
+        end
+        for f in (endogenous_weights, composite_index, contributions)
+            @test caught(f, retail).questions == [4]
+        end
+        survey = [[0, 0, 10, 0, 0], [0, 1, 3, 4, 2], [1, 2, 4, 2, 1]]
+        err = caught(composite_index, survey)
+        @test err.questions == [1, 3]
+        msg = sprint(showerror, err)
+        @test occursin("question 1: the codual can be 0.0 or 1.0", msg)
+        @test occursin("question 3: the codual can be 0.3631 or 0.6369", msg)
+        @test !occursin("question 2", msg)
+        # the root matters: a unanimous middle answer has weight 0 or the largest weight
+        @test composite_index(survey[1:2]; ambiguous = :lower) ≈ 67.5
+        @test composite_index(survey[1:2]; ambiguous = :upper) ≈ 54.27 atol = 5e-3
+
+        # choosing question by question
+        resolved(a) = composite_index(survey; ambiguous = a)
+        @test resolved([1 => :lower, 3 => :lower]) == resolved(:lower)
+        @test resolved([1 => :upper, 3 => :upper]) == resolved(:upper)
+        for (s1, s3) in ((:lower, :upper), (:upper, :lower))
+            c = [codual(survey[1]; ambiguous = s1), codual(survey[2]),
+                 codual(survey[3]; ambiguous = s3)]
+            choice = [1 => s1, 3 => s3]
+            @test endogenous_weights(survey; ambiguous = choice) ≈ c ./ sum(c)
+            @test resolved(choice) ≈ sum(c .* ordinal_index.(survey)) / sum(c)
+            @test resolved(Dict(choice)) == resolved(choice)
+            @test length(contributions(survey; ambiguous = choice)) == 3
+        end
+        # a tied question left out is reported; untied ones cannot be overridden
+        @test caught(qs -> composite_index(qs; ambiguous = [1 => :lower]), survey).questions == [3]
+        @test_throws ArgumentError resolved([1 => :lower, 2 => :lower, 3 => :upper])
+        @test_throws ArgumentError resolved([1 => :lower, 3 => :upper, 4 => :upper])
+        @test_throws ArgumentError resolved([1 => :lower, 1 => :upper, 3 => :upper])
+        @test_throws ArgumentError resolved([1 => :foo, 3 => :upper])
+        @test_throws ArgumentError resolved([:lower, :upper])
 
         # degenerate questionnaires
         @test_throws ArgumentError composite_index(Vector{Float64}[])
         @test_throws DomainError composite_index([[1, 0, 0], [0, 1, 0, 0, 0]])
         @test isnan(only(contributions([[0, 0, 1]])))
 
-        # equal coduals ⇒ arithmetic mean of the indices (exercise, ch. 13)
+        # equal coduals ⇒ arithmetic mean of the indices
         @test composite_index([[0, 0, 1, 0], [0, 0, 0, 1]]) ≈ (200 / 3 + 100) / 2
+    end
+
+    @testset "composite_summary" begin
+        table(r) = sprint(show, MIME("text/plain"), r)
+        column(r, field) = [getfield(q, field) for q in r.questions]
+
+        # the summary only gathers the results of the other functions
+        r = composite_summary(EDUCATION)
+        @test r.index == composite_index(EDUCATION)
+        @test column(r, :question) == 1:7
+        @test column(r, :index) == ordinal_index.(EDUCATION)
+        @test column(r, :centrum) == centrum.(EDUCATION)
+        @test column(r, :codual) == codual.(EDUCATION)
+        @test column(r, :weight) == endogenous_weights(EDUCATION)
+        @test column(r, :contribution) == contributions(EDUCATION)
+        @test !any(column(r, :tied))
+        @test !occursin("*", table(r))
+
+        # names and printed table
+        r = composite_summary([POLITICAL, CIVIL]; names = ["Political", "Civil"])
+        @test table(r) == """
+            Composite index (c-index): 30.55
+
+             Question    Index   Centrum   Codual   Weight   Contribution
+             Political   33.33         3   0.3618   0.5293          +3.12
+             Civil       27.43         3   0.3218   0.4707          -2.78"""
+        @test sprint(show, r) == "CompositeSummary(index = 30.55, 2 questions)"
+        @test_throws DimensionMismatch composite_summary([POLITICAL, CIVIL]; names = ["Political"])
+
+        # tied questions are marked, and the note states the codual used
+        survey = [[0, 0, 10, 0, 0], [0, 1, 3, 4, 2], [1, 2, 4, 2, 1]]
+        @test_throws AmbiguousDualError composite_summary(survey)
+        choice = [1 => :lower, 3 => :upper]
+        r = composite_summary(survey; ambiguous = choice)
+        @test r.index == composite_index(survey; ambiguous = choice)
+        @test column(r, :tied) == [true, false, true]
+        @test column(r, :weight) == endogenous_weights(survey; ambiguous = choice)
+        @test occursin("Question 1 is tied: its codual can be 0.0000 or 1.0000; 0.0000 was used", table(r))
+        @test occursin("Question 3 is tied: its codual can be 0.3631 or 0.6369; 0.6369 was used", table(r))
+        @test !occursin("Question 2 is tied", table(r))
+
+        # pair centrum, undefined contribution, empty questionnaire
+        @test occursin("2-3", table(composite_summary([fill(0.25, 4), [0, 0, 0, 1]])))
+        r = composite_summary([[0, 0, 1]])
+        @test isnan(only(r.questions).contribution)
+        @test occursin("NaN", table(r))
+        @test sprint(show, r) == "CompositeSummary(index = 100.00, 1 question)"
+        @test_throws ArgumentError composite_summary(Vector{Float64}[])
     end
 end

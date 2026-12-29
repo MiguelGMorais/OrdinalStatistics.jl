@@ -1,19 +1,31 @@
 """
     AmbiguousDualError(d)
+    AmbiguousDualError(ds, questions)
 
-Thrown by [`dual`](@ref) and [`codual`](@ref) when the isotonia rule cannot assign the roots
-of the fundamental equation to the dual categories: the masses weakly below and above the
-centrum tie, and so do the numbers of categories weakly below and above it (e.g.
-`f = (½, 0, 0, ½)`). Pass `ambiguous = :lower` or `ambiguous = :upper` to choose explicitly.
+Thrown when the answers are perfectly balanced around the middle of the scale, so that the
+[`codual`](@ref) has two possible values. For a questionnaire, the field `questions` holds
+the positions of all unresolved tied questions.
+
+Use the keyword `ambiguous` to choose; see [`endogenous_weights`](@ref).
 """
-struct AmbiguousDualError{D<:OrdinalDistribution} <: Exception
-    d::D
+struct AmbiguousDualError <: Exception
+    distributions::Vector{OrdinalDistribution}
+    questions::Vector{Int}   # positions in the questionnaire; empty for a single distribution
 end
+AmbiguousDualError(d::OrdinalDistribution) = AmbiguousDualError([d], Int[])
 
 function Base.showerror(io::IO, e::AmbiguousDualError)
-    print(io, "AmbiguousDualError: the isotonia rule does not determine the dual of ", e.d,
-          ". Pass `ambiguous = :lower` (codual is the smaller root) or ",
-          "`ambiguous = :upper` (codual is the larger root).")
+    print(io, "AmbiguousDualError: the isotonia rule cannot choose the codual, because the ",
+          "answers are tied around the centrum:")
+    for (i, d) in enumerate(e.distributions)
+        lo, hi = round.(_fundamental_roots(d); digits = 4)
+        label = isempty(e.questions) ? "" : "question $(e.questions[i]): "
+        print(io, "\n  ", label, "the codual can be ", lo, " or ", hi, ", for ", d)
+    end
+    print(io, "\nBoth values are valid. Compute the result with `ambiguous = :lower` ",
+          "(smaller codual) and with `ambiguous = :upper` (larger codual), and report both.")
+    isempty(e.questions) || print(io, "\nTo choose question by question, pass one pair for ",
+          "each tied question, e.g. `ambiguous = [", first(e.questions), " => :lower, ...]`.")
 end
 
 # Roots d₋ ≤ d₊ of the fundamental equation d² − d + υ²/4 = 0.
@@ -37,39 +49,37 @@ function _isotonia(d::OrdinalDistribution, atol::Real)
     below > above + atol && return :lower
     above > below + atol && return :upper
     nbelow, nabove = c, m - c′ + 1
-    nabove > nbelow && return :lower   # respondents "off track": low position in the spectrum
+    nabove > nbelow && return :lower   # the centrum is in the lower part of the scale
     nbelow > nabove && return :upper
     return :ambiguous
+end
+
+# With υ² = 1 both roots equal ½, so a tie leaves nothing to choose.
+function _is_ambiguous(d::OrdinalDistribution; atol::Real = _default_atol(d))
+    d₋, d₊ = _fundamental_roots(d)
+    return d₊ - d₋ > atol && _isotonia(d, atol) === :ambiguous
 end
 
 """
     dual(d; ambiguous = :error, atol = √eps)
 
-Ordinal dual `⟨υ²⟩` of the Gini–Simpson variability: the weight of the **lower** category of
-the dual series, a dichotomous series `y₁ ≺ y₂` with weights `(⟨υ²⟩, ⟨υ²⟩ᶜ)` satisfying
+Reduce the answers to two groups, "low" and "high", with the same
+[`quadratic_variability`](@ref) `υ²` as the original answers. The *dual* is the share of the
+"low" group, and the [`codual`](@ref) is the share of the "high" group.
 
-1. *isovariability*: the dual series has the same [`quadratic_variability`](@ref) variability `υ²` as
-   `f`, so `⟨υ²⟩` is a root of the *fundamental equation of duality*
-   ```math
-   d^2 - d + \\frac{\\upsilon^2}{4} = 0, \\qquad d_\\pm = \\frac{1 \\pm \\sqrt{1-\\upsilon^2}}{2};
-   ```
-2. *isotonia*: let `x_c` be the centrum (for a pair centrum `{x_c, x_{c+1}}`, use `c` below
-   and `c+1` above) and compare the mass weakly below it, `Σ_{j≤c} fⱼ`, with the mass weakly
-   above it, `Σ_{j≥c} fⱼ`:
-   - if the mass below is larger, `⟨υ²⟩ = d₊`;
-   - if the mass above is larger, `⟨υ²⟩ = d₋`;
-   - on a tie, compare the numbers of categories weakly below (`c`) and above (`m − c + 1`):
-     more categories above (respondents "off track") gives `⟨υ²⟩ = d₊`, more below gives
-     `⟨υ²⟩ = d₋`;
-   - if these also tie, the dual is ambiguous.
+The two shares are the roots of `d² - d + υ²/4 = 0`:
 
-`ambiguous` controls the ambiguous case: `:error` throws an [`AmbiguousDualError`](@ref),
-`:lower` takes the smaller root as the codual (dual `d₊`), `:upper` the larger root as the
-codual (dual `d₋`). `atol` is the tolerance for the centrum and isotonia ties.
+```math
+d_\\pm = \\frac{1 \\pm \\sqrt{1-\\upsilon^2}}{2} .
+```
 
-The [`codual`](@ref) is `1 - ⟨υ²⟩`.
+The larger share goes to the side of the [`centrum`](@ref) with more answers, counting the
+centrum on both sides (*isotonia* rule). If the sides tie, it goes to the side with fewer
+categories: when everyone picks the 4th of 5 categories, the "high" group gets everything.
 
-Source: Peñaloza (2012a); Peñaloza & Macedo (2012).
+If that also ties, both assignments are possible. Then `ambiguous = :error` throws an
+[`AmbiguousDualError`](@ref), `:lower` takes the smaller codual and `:upper` the larger one.
+`atol` is the tolerance for ties.
 
 # Examples
 ```jldoctest
@@ -83,8 +93,7 @@ function dual(d::OrdinalDistribution; ambiguous::Symbol = :error, atol::Real = _
     dm, dp = _fundamental_roots(d)
     side = _isotonia(d, atol)
     if side === :ambiguous
-        # with υ² = 1 both roots equal ½ and there is nothing to choose
-        dp - dm ≤ atol && return dp
+        _is_ambiguous(d; atol) || return dp
         ambiguous === :error && throw(AmbiguousDualError(d))
         side = ambiguous
     end
@@ -95,11 +104,8 @@ dual(x::AbstractVector{<:Real}; kw...) = dual(OrdinalDistribution(x); kw...)
 """
     codual(d; ambiguous = :error, atol = √eps)
 
-Ordinal codual `⟨υ²⟩ᶜ = 1 - ⟨υ²⟩`: the weight of the **upper** category of the dual series.
-Reducing the spectrum of answers to "low" and "high" ("off track" and "on track"), it is the
-degree of belief of being "on track". See [`dual`](@ref) for the definition and keywords.
-
-Source: Peñaloza (2012a); Peñaloza & Macedo (2012).
+Share of the "high" group when the answers are reduced to "low" and "high": `1 - dual(d)`.
+See [`dual`](@ref) for the definition and the keywords.
 
 # Examples
 ```jldoctest

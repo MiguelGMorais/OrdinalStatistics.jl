@@ -14,16 +14,9 @@ makedocs(;
     ),
     pages=[
         "Home" => "index.md",
-        "Getting started" => "getting_started.md",
-        "Manual" => [
-            "Ordinal distributions" => "manual/distributions.md",
-            "Location" => "manual/location.md",
-            "Variability" => "manual/variability.md",
-            "Dual and codual" => "manual/duality.md",
-            "The c-index" => "manual/composite_index.md",
-        ],
-        "References" => "references.md",
-        "Function index" => "api.md",
+        "Guide" => "guide.md",
+        "Functions" => "api.md",
+        "Origin of the measures" => "references.md",
     ],
 )
 

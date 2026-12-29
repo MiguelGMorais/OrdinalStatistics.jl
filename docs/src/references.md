@@ -1,27 +1,43 @@
-# References
+# Origin of the measures
 
-- Dasgupta, P.; Weale, M. (1992). On measuring the quality of life. *World Development*,
-  20(1): 119–131.
-- Ebserh — Empresa Brasileira de Serviços Hospitalares (2015). *Pesquisa de Satisfação dos
-  Usuários de Hospitais Universitários Federais* (1st cycle). Annex II: R. Peñaloza,
-  "Avaliação de qualidade do Hospital Universitário". Brasília.
-- OECD (2008). *Handbook on Constructing Composite Indicators*. Paris: OECD.
-- Peñaloza, R. (2011). Dissimilarities between categorical variables. Working paper,
-  Universidade de Brasília.
-- Peñaloza, R. (2012a). Measurement of education as an ordinal variable: towards a measure
-  of human development based on the capability approach. KDI School — Korea Development
-  Institute, KGLF Program.
-- Peñaloza, R. (2013). A multidimensional measure of sustainable tourism based on ordinal
-  variables with endogenous weights. Working paper, Ministério da Fazenda.
-- Peñaloza, R.; Macedo, G. (2012). An index of sentiment of the retail sector with ordinal
-  variables and endogenous weights. Working paper, Ministério da Fazenda.
-- Souza, J. (1974). Dualidade e concentração. *Anais do II Encontro da ANPEC*.
-- Souza, J. (1977). *Estatística Econômica e Social*. Rio de Janeiro: Campus.
-- Souza, J.; Peñaloza, R. (2005). Sumários de séries nominais e ordinais. Ch. II of
-  *Estatística Exploratória* (preliminary version), Universidade de Brasília.
-- Taylor, C.; Jodice, D. (1983). *World Handbook of Political and Social Indicators*. New
-  Haven: Yale University Press.
-- Terzi, L. (2007). The capability to be educated. In: Walker, M.; Unterhalter, E. (eds.),
-  *Amartya Sen's Capability Approach and Social Justice in Education*. New York: Palgrave
-  Macmillan.
-- Theil, H. (1967). *Economics and Information Theory*. Amsterdam: North-Holland.
+| Measure | Origin |
+|:--|:--|
+| Centrum, index, ordinal dual and codual, c-index | R. Peñaloza |
+| Mean charge | J. Souza |
+| Dual of an inequality measure | H. Theil, developed by J. Souza |
+| Modal variability | Freeman's variation ratio, standardized as in Wilcox |
+| Quadratic variability | Gini and Simpson; standardized form in Gibbs & Poston |
+| Tsallis variability | Havrda & Charvát, and Tsallis |
+| Rényi variability | Rényi |
+| Normalized entropy | Shannon; the ratio is Pielou's evenness |
+
+The work of Peñaloza and Souza reached this package mainly through classes at the
+Universidade de Brasília. Any mistake in the implementation is the package author's.
+
+## References
+
+- Freeman, L. C. (1965). *Elementary Applied Statistics*. Wiley.
+- Gibbs, J. P.; Poston, D. L. (1975). The division of labor: conceptualization and related
+  measures. *Social Forces*, 53(3): 468–476.
+- Gini, C. (1912). *Variabilità e mutabilità*. Cuppini.
+- Havrda, J.; Charvát, F. (1967). Quantification method of classification processes. Concept
+  of structural α-entropy. *Kybernetika*, 3(1): 30–35.
+- Peñaloza, R. (2011). A theory of multidimensional poverty measures for ordinal variables
+  with endogenous weights. Working paper 349, Universidade de Brasília.
+- Pielou, E. C. (1966). The measurement of diversity in different types of biological
+  collections. *Journal of Theoretical Biology*, 13: 131–144.
+- Rényi, A. (1961). On measures of information and entropy. *Proceedings of the Fourth
+  Berkeley Symposium on Mathematical Statistics and Probability*, 1: 547–561.
+- Shannon, C. E. (1948). A mathematical theory of communication. *Bell System Technical
+  Journal*, 27: 379–423, 623–656.
+- Simpson, E. H. (1949). Measurement of diversity. *Nature*, 163: 688.
+- Souza, J. (1977). *Estatística Econômica e Social*. Campus.
+- Theil, H. (1967). *Economics and Information Theory*. North-Holland.
+- Tsallis, C. (1988). Possible generalization of Boltzmann–Gibbs statistics. *Journal of
+  Statistical Physics*, 52: 479–487.
+- Wilcox, A. R. (1973). Indices of qualitative variation and political measurement. *Western
+  Political Quarterly*, 26(2): 325–343.
+
+The democracy example in the docstrings uses the 1979 political and civil rights scores in
+Taylor, C.; Jodice, D. (1983), *World Handbook of Political and Social Indicators*, Yale
+University Press.
