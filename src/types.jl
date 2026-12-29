@@ -1,16 +1,13 @@
 """
     OrdinalDistribution(x::AbstractVector{<:Real})
 
-An observation `(X, ≺, m, f)` of an ordinal variable: relative frequencies
-`f ∈ Δ^{m-1}` over `m ≥ 2` categories `x₁ ≺ x₂ ≺ … ≺ x_m`, ordered from the **worst**
-(or lowest intensity) to the **best** (or highest intensity).
+Answers to an ordinal question with `m ≥ 2` categories, stored as relative frequencies
+`f₁, …, f_m` ordered **from the worst to the best** category.
 
-`x` may hold absolute or relative frequencies; it is normalized to sum to one. Entries must
-be finite, non-negative and not all zero. If `x` has an integer element type, it is read as
-absolute frequencies and the number of observations `n = Σ xⱼ` is stored (see [`nobs`](@ref)).
+`x` holds the count or the share of answers in each category. Integer counts also record the
+number of answers (see [`nobs`](@ref)).
 
-Every measure in this package accepts either an `OrdinalDistribution` or a plain frequency
-vector.
+Every measure also accepts the plain vector `x`, so building this object is optional.
 
 # Examples
 ```jldoctest
@@ -19,8 +16,6 @@ julia> d = OrdinalDistribution([7, 13, 13, 5, 8, 2, 0]);
 julia> ncategories(d), nobs(d)
 (7, 48)
 ```
-
-Source: Souza & Peñaloza (2005), ch. II; Peñaloza (2012a).
 """
 struct OrdinalDistribution{T<:AbstractFloat}
     freqs::Vector{T}

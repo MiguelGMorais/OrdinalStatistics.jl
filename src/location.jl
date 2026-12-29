@@ -1,17 +1,13 @@
 """
     mean_charge(d)
 
-Mean charge `S̄` (*carga média*; also *mean post-cumulated frequency*):
+Mean charge: the average category position, divided by the number of categories `m`:
 
 ```math
-\\bar S = \\frac{1}{m}\\sum_{j=1}^m S_j = \\sum_{j=1}^m \\frac{j}{m} f_j,
-\\qquad S_j = \\sum_{k=j}^m f_k ,
+\\bar S = \\frac{1}{m}\\sum_{j=1}^m j\\, f_j .
 ```
 
-where `S_j` is the post-cumulated frequency (distributional charge) of category `xⱼ`.
-It satisfies `1/m ≤ S̄ ≤ 1`, and `m·S̄ = k` when `f` is concentrated in `x_k`.
-
-Source: Souza (1977); Souza & Peñaloza (2005), ch. II; Peñaloza (2012a).
+[`ordinal_index`](@ref) gives the same information on a 0–100 scale.
 
 # Examples
 ```jldoctest
@@ -29,20 +25,10 @@ mean_charge(x::AbstractVector{<:Real}) = mean_charge(OrdinalDistribution(x))
 """
     centrum(d; atol = √eps)
 
-*Centrum* (ordinal expectation) of the observation: the category, or the pair of consecutive
-categories, nearest to `m·S̄`. Returned as a range of category positions: `c:c` for a single
-central category, `c:c+1` when the fractional part of `m·S̄` equals `½` (within `atol`).
+*Centrum*: the category nearest to `m·S̄`, where `S̄` is the [`mean_charge`](@ref).
 
-```math
-\\mathcal{E}_\\prec(X) = \\{x_c : c \\in \\varsigma(m\\bar S)\\},\\qquad
-\\varsigma(y) = \\begin{cases}
-\\lfloor y\\rfloor, & y-\\lfloor y\\rfloor < \\tfrac12,\\\\
-\\{\\lfloor y\\rfloor, \\lfloor y\\rfloor+1\\}, & y-\\lfloor y\\rfloor = \\tfrac12,\\\\
-\\lfloor y\\rfloor+1, & y-\\lfloor y\\rfloor > \\tfrac12.
-\\end{cases}
-```
-
-Source: Souza & Peñaloza (2005), ch. II; Peñaloza (2012a).
+The result is a range of positions: `c:c` for one category, or `c:c+1` when `m·S̄` is
+halfway between two of them (within `atol`).
 
 # Examples
 ```jldoctest
@@ -73,18 +59,12 @@ centrum(x::AbstractVector{<:Real}; kw...) = centrum(OrdinalDistribution(x); kw..
 """
     ordinal_index(d)
 
-The *index* `ℐ(X) ∈ [0, 100]` of an ordinal observation, the linear rescaling of the mean
-charge to `[0, 100]`:
+The *index* of an ordinal question: 0 if every answer is in the worst category, 100 if every
+answer is in the best.
 
 ```math
-\\mathcal{I}(X) = 100\\,\\frac{\\bar S - 1/m}{1 - 1/m}
-               = 100\\sum_{j=1}^m \\frac{j-1}{m-1} f_j .
+\\mathcal{I} = 100\\sum_{j=1}^m \\frac{j-1}{m-1} f_j .
 ```
-
-It equals the *quality index* `ℋ` of Ebserh (2015). The centrum is the category whose cell of
-the partition given by [`index_thresholds`](@ref) contains the index.
-
-Source: Peñaloza (2012a); Peñaloza & Macedo (2012).
 
 # Examples
 ```jldoctest
@@ -102,18 +82,13 @@ ordinal_index(x::AbstractVector{<:Real}) = ordinal_index(OrdinalDistribution(x))
 """
     index_thresholds(m::Integer)
 
-Thresholds `t₁ < … < t_{m-1}` of the a-posteriori partition of `[0, 100]` induced by an
-ordinal variable with `m` categories:
+Cut points that translate an [`ordinal_index`](@ref) back into one of the `m` categories:
 
 ```math
 t_h = \\frac{100}{m-1}\\Bigl(h - \\frac12\\Bigr),\\qquad h = 1,\\dots,m-1 .
 ```
 
-The index lies in `(t_{h-1}, t_h)` iff the centrum is `{x_h}` (with `t₀ = 0`, `t_m = 100`,
-end cells closed at `0` and `100`), and equals `t_h` iff the centrum is `{x_h, x_{h+1}}`.
-Inner cells have length `100/(m-1)`; the two end cells have half that length.
-
-Source: Peñaloza (2012a); Peñaloza & Macedo (2012).
+An index between `t_{h-1}` and `t_h` corresponds to category `h`, its [`centrum`](@ref).
 
 # Examples
 ```jldoctest

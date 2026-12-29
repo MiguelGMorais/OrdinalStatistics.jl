@@ -40,15 +40,12 @@ end
 """
     endogenous_weights(qs; ambiguous = :error, atol = √eps)
 
-Endogenous weights of a questionnaire `𝒬 = {X₁, …, X_n}` of ordinal questions: each
-question's share of the total codual,
+Weight of each question in the [`composite_index`](@ref): its [`codual`](@ref) divided by the
+sum of all coduals.
 
-```math
-w_q = \\frac{\\langle\\upsilon^2_q\\rangle^c}{\\sum_{k=1}^n \\langle\\upsilon^2_k\\rangle^c}.
-```
-
-`qs` is a collection of [`OrdinalDistribution`](@ref)s or frequency vectors; questions may
-have different numbers of categories. Throws a `DomainError` if every codual is zero.
+`qs` is a collection of frequency vectors or [`OrdinalDistribution`](@ref)s, one per question.
+The questions may have different numbers of categories. If every codual is zero, the weights
+are undefined and a `DomainError` is thrown.
 
 `ambiguous` says what to do with questions whose [`codual`](@ref) is ambiguous (tied):
 
@@ -69,8 +66,6 @@ julia> round.(endogenous_weights(qs; ambiguous = [1 => :lower, 3 => :upper]), di
  0.3366
  0.6634
 ```
-
-Source: Peñaloza (2012a); Peñaloza & Macedo (2012).
 """
 function endogenous_weights(qs; kw...)
     _check_questionnaire(qs)
@@ -83,17 +78,14 @@ end
 """
     composite_index(qs; ambiguous = :error, atol = √eps)
 
-Composite index (*c-index*) `Γ(𝒬)` of a questionnaire of ordinal questions: the average of
-the questions' [`ordinal_index`](@ref)es weighted by their [`endogenous_weights`](@ref),
+Composite index (*c-index*) of several ordinal questions, from 0 to 100: the average of their
+[`ordinal_index`](@ref)es `ℐ_q`, weighted by their [`endogenous_weights`](@ref) `w_q`:
 
 ```math
-\\Gamma(\\mathcal{Q}) = \\sum_{q=1}^n w_q\\,\\mathcal{I}_q .
+\\Gamma = \\sum_q w_q\\,\\mathcal{I}_q .
 ```
 
-The keywords are those of [`endogenous_weights`](@ref); `ambiguous` resolves tied questions,
-either all alike (`:lower`, `:upper`) or one by one (`[1 => :lower, 3 => :upper]`).
-
-Source: Peñaloza (2012a); Peñaloza & Macedo (2012); Peñaloza (2013).
+The arguments are those of [`endogenous_weights`](@ref).
 
 # Examples
 ```jldoctest
@@ -112,19 +104,15 @@ end
 """
     contributions(qs; ambiguous = :error, atol = √eps)
 
-Contribution `Δ_q Γ = Γ − Γ_{−q}` of each question to the [`composite_index`](@ref), where `Γ_{−q}` is
-the c-index without question `q` (weights recomputed):
+Contribution of each question to the [`composite_index`](@ref) `Γ`: the c-index with the
+question minus the c-index without it.
 
 ```math
-\\Delta_q\\Gamma = \\frac{w_q}{1 - w_q}\\bigl(\\mathcal{I}_q - \\Gamma\\bigr).
+\\Delta_q = \\frac{w_q}{1 - w_q}\\bigl(\\mathcal{I}_q - \\Gamma\\bigr).
 ```
 
-It is positive iff the question's index exceeds the c-index, and satisfies
-`Σ_q (1 − w_q) Δ_q Γ = 0`. Returns a vector with one entry per question; an entry is `NaN`
-when `w_q = 1` (removing the question leaves no positive weight). The keywords are those of
+An entry is `NaN` when a single question has all the weight. The arguments are those of
 [`endogenous_weights`](@ref).
-
-Source: Peñaloza (2012a).
 """
 function contributions(qs; kw...)
     ds = _questionnaire(qs)

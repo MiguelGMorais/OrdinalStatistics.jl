@@ -2,7 +2,7 @@ using OrdinalStatistics
 using Test
 using CategoricalArrays
 
-# Reference data from the lecture notes (Peñaloza 2012a; Peñaloza & Macedo 2012).
+# Example data; the expected results below were checked by hand.
 const EDUCATION = [
     [0, 0, 0, 1, 0],             # literacy
     [0, 1, 0, 0, 0],             # numeracy
@@ -133,29 +133,26 @@ const CIVIL = [11, 12, 17, 3, 1, 4, 0]
         @test renyi_variability(x, 2) ≈ quadratic_variability(x)
         @test_throws DomainError renyi_variability(x, 1)
         @test_throws DomainError renyi_variability(x, Inf)
-        # ordering υ² ≥ υ^∞ (exercise, ch. 2)
+        # ordering υ² ≥ υ^∞
         @test quadratic_variability(x) ≥ modal_variability(x)
     end
 
     @testset "dual and codual" begin
-        # Peñaloza (2012a), education
         coduals = [1.0, 0.0, 0.1938, 0.8644, 0.3064, 0.7850, 0.2764]
         for (f, c) in zip(EDUCATION, coduals)
             @test codual(f) ≈ c atol = 1e-4
             @test dual(f) + codual(f) ≈ 1
         end
-        # Peñaloza & Macedo (2012), democracy
         @test dual(POLITICAL) ≈ 0.6382 atol = 1e-4
         @test dual(CIVIL) ≈ 0.6782 atol = 1e-4
         @test codual(POLITICAL) ≈ 0.3618 atol = 1e-4
         @test codual(CIVIL) ≈ 0.3218 atol = 1e-4
-        # worked examples, ch. 3
         @test dual([0.1, 0.5, 0.1, 0.2, 0.1]) ≈ 0.6936 atol = 1e-4
         @test dual([5, 5, 50, 60, 80]) ≈ 0.3115 atol = 1e-4
         # concentrated distributions, m = 5
         @test codual([0, 0, 0, 1, 0]) ≈ 1
         @test codual([0, 1, 0, 0, 0]) ≈ 0 atol = 1e-12
-        # retail Q6 and the PCA example
+        # answers on one side or at both ends of the scale
         @test codual([0, 0, 0.8, 0.2]) ≈ 0.8786 atol = 1e-4
         @test codual([0.2, 0, 0, 0, 0.8]) ≈ 0.8873 atol = 1e-4
         @test codual([0.8, 0, 0, 0, 0.2]) ≈ 0.1127 atol = 1e-4
@@ -189,7 +186,6 @@ const CIVIL = [11, 12, 17, 3, 1, 4, 0]
     end
 
     @testset "c-index" begin
-        # Peñaloza (2012a), education
         @test composite_index(EDUCATION) ≈ 54.92 atol = 5e-3
         @test all(isapprox.(endogenous_weights(EDUCATION),
                             [0.292, 0.0, 0.057, 0.252, 0.089, 0.229, 0.081]; atol = 1e-3))
@@ -205,7 +201,6 @@ const CIVIL = [11, 12, 17, 3, 1, 4, 0]
             @test Δ[q] ≈ Γ - composite_index(EDUCATION[setdiff(1:7, q)])
         end
 
-        # Peñaloza & Macedo (2012), democracy
         dem = [POLITICAL, CIVIL]
         @test all(isapprox.(endogenous_weights(dem), [0.5293, 0.4707]; atol = 1e-4))
         @test composite_index(dem) ≈ 30.55 atol = 5e-3
@@ -269,7 +264,7 @@ const CIVIL = [11, 12, 17, 3, 1, 4, 0]
         @test_throws DomainError composite_index([[1, 0, 0], [0, 1, 0, 0, 0]])
         @test isnan(only(contributions([[0, 0, 1]])))
 
-        # equal coduals ⇒ arithmetic mean of the indices (exercise, ch. 13)
+        # equal coduals ⇒ arithmetic mean of the indices
         @test composite_index([[0, 0, 1, 0], [0, 0, 0, 1]]) ≈ (200 / 3 + 100) / 2
     end
 

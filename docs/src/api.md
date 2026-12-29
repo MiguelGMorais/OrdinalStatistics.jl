@@ -1,4 +1,4 @@
-# Function index
+# Functions
 
 ```@meta
 CurrentModule = OrdinalStatistics
@@ -8,17 +8,47 @@ CurrentModule = OrdinalStatistics
 OrdinalStatistics
 ```
 
-All exported names, grouped on the manual pages:
+## Data
 
-| Topic | Functions |
-|:--|:--|
-| [Ordinal distributions](@ref) | [`OrdinalDistribution`](@ref), [`from_responses`](@ref), [`frequencies`](@ref), [`ncategories`](@ref), [`nobs`](@ref) |
-| [Location](manual/location.md) | [`mean_charge`](@ref), [`centrum`](@ref), [`ordinal_index`](@ref), [`index_thresholds`](@ref) |
-| [Variability](@ref) | [`modal_variability`](@ref), [`quadratic_variability`](@ref), [`renyi_variability`](@ref), [`normalized_entropy`](@ref) |
-| [Duality](manual/duality.md) | [`dual`](@ref), [`codual`](@ref), [`AmbiguousDualError`](@ref) |
-| [c-index](manual/composite_index.md) | [`endogenous_weights`](@ref), [`composite_index`](@ref), [`contributions`](@ref), [`composite_summary`](@ref) |
+```@docs
+OrdinalDistribution
+from_responses
+frequencies
+ncategories
+nobs(::OrdinalDistribution)
+```
 
-## Alphabetical index
+## Location
 
-```@index
+```@docs
+mean_charge
+centrum
+ordinal_index
+index_thresholds
+```
+
+## Variability
+
+```@docs
+modal_variability
+quadratic_variability
+renyi_variability
+normalized_entropy
+```
+
+## Dual and codual
+
+```@docs
+dual
+codual
+AmbiguousDualError
+```
+
+## Composite index
+
+```@docs
+endogenous_weights
+composite_index
+contributions
+composite_summary
 ```
