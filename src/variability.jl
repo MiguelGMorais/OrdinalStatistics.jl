@@ -47,30 +47,55 @@ end
 quadratic_variability(x::AbstractVector{<:Real}) = quadratic_variability(OrdinalDistribution(x))
 
 """
-    renyi_variability(d, θ::Real)
+    tsallis_variability(d, θ::Real)
 
-Variability of order `θ > 1`, rescaled to `[0, 1]`:
+Tsallis (Havrda–Charvát) entropy of order `θ > 1`, divided by its maximum:
 
 ```math
 \\upsilon^\\theta = \\frac{1 - \\sum_{j=1}^m f_j^\\theta}{1 - m^{1-\\theta}} .
 ```
 
-`θ = 2` gives [`quadratic_variability`](@ref). This is the Havrda–Charvát (Tsallis) entropy
-divided by its maximum, not the logarithmic Rényi entropy.
+`θ = 2` gives [`quadratic_variability`](@ref). See also [`renyi_variability`](@ref).
 
 # Examples
 ```jldoctest
 julia> d = OrdinalDistribution([0.1, 0.5, 0.1, 0.2, 0.1]);
 
-julia> renyi_variability(d, 2) ≈ quadratic_variability(d)
+julia> tsallis_variability(d, 2) ≈ quadratic_variability(d)
 true
+```
+"""
+function tsallis_variability(d::OrdinalDistribution, θ::Real)
+    (θ > 1 && isfinite(θ)) || throw(DomainError(θ, "the order θ must be finite and greater than 1"))
+    f = frequencies(d)
+    m = length(f)
+    return (1 - sum(fj^θ for fj in f)) / (1 - float(m)^(1 - θ))
+end
+tsallis_variability(x::AbstractVector{<:Real}, θ::Real) = tsallis_variability(OrdinalDistribution(x), θ)
+
+"""
+    renyi_variability(d, θ::Real)
+
+Rényi entropy of order `θ > 1`, divided by its maximum:
+
+```math
+\\frac{\\ln \\sum_{j=1}^m f_j^\\theta}{(1-\\theta)\\ln m} .
+```
+
+It approaches [`normalized_entropy`](@ref) as `θ` approaches 1. It ranks distributions with
+the same `m` as [`tsallis_variability`](@ref) does, but with different values.
+
+# Examples
+```jldoctest
+julia> round(renyi_variability([0.02, 0.10, 0.70, 0.18], 2), digits = 4)
+0.4542
 ```
 """
 function renyi_variability(d::OrdinalDistribution, θ::Real)
     (θ > 1 && isfinite(θ)) || throw(DomainError(θ, "the order θ must be finite and greater than 1"))
     f = frequencies(d)
-    m = length(f)
-    return (1 - sum(fj^θ for fj in f)) / (1 - float(m)^(1 - θ))
+    # log(1/s) rather than -log(s), so that a unanimous answer gives 0.0 and not -0.0
+    return log(1 / sum(fj^θ for fj in f)) / ((θ - 1) * log(length(f)))
 end
 renyi_variability(x::AbstractVector{<:Real}, θ::Real) = renyi_variability(OrdinalDistribution(x), θ)
 

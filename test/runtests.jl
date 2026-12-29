@@ -126,13 +126,20 @@ const CIVIL = [11, 12, 17, 3, 1, 4, 0]
         @test quadratic_variability(CIVIL) ≈ 0.8730 atol = 1e-4
         @test quadratic_variability([0.1, 0.5, 0.1, 0.2, 0.1]) ≈ 0.85
 
-        for v in (modal_variability, quadratic_variability, normalized_entropy, q -> renyi_variability(q, 3))
+        for v in (modal_variability, quadratic_variability, normalized_entropy,
+                  q -> tsallis_variability(q, 3), q -> renyi_variability(q, 3))
             @test v([0, 0, 1, 0]) ≈ 0 atol = 1e-12
             @test v(fill(0.25, 4)) ≈ 1
         end
-        @test renyi_variability(x, 2) ≈ quadratic_variability(x)
-        @test_throws DomainError renyi_variability(x, 1)
-        @test_throws DomainError renyi_variability(x, Inf)
+        @test tsallis_variability(x, 2) ≈ quadratic_variability(x)
+        @test renyi_variability(x, 2) ≈ -log(0.5328) / log(4)
+        for v in (tsallis_variability, renyi_variability)
+            # both approach the normalized entropy as θ → 1
+            @test v(x, 1 + 1e-6) ≈ normalized_entropy(x) atol = 1e-5
+            @test v(x, 3) > v(reverse([0.01, 0.02, 0.95, 0.02]), 3)
+            @test_throws DomainError v(x, 1)
+            @test_throws DomainError v(x, Inf)
+        end
         # ordering υ² ≥ υ^∞
         @test quadratic_variability(x) ≥ modal_variability(x)
     end

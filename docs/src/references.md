@@ -7,7 +7,8 @@
 | Dual of an inequality measure | H. Theil, developed by J. Souza |
 | Modal variability | Freeman's variation ratio, standardized as in Wilcox |
 | Quadratic variability | Gini and Simpson; standardized form in Gibbs & Poston |
-| Variability of order ``\theta`` | Havrda & Charvát, and Tsallis |
+| Tsallis variability | Havrda & Charvát, and Tsallis |
+| Rényi variability | Rényi |
 | Normalized entropy | Shannon; the ratio is Pielou's evenness |
 
 The work of Peñaloza and Souza reached this package mainly through classes at the
@@ -25,6 +26,8 @@ Universidade de Brasília. Any mistake in the implementation is the package auth
   with endogenous weights. Working paper 349, Universidade de Brasília.
 - Pielou, E. C. (1966). The measurement of diversity in different types of biological
   collections. *Journal of Theoretical Biology*, 13: 131–144.
+- Rényi, A. (1961). On measures of information and entropy. *Proceedings of the Fourth
+  Berkeley Symposium on Mathematical Statistics and Probability*, 1: 547–561.
 - Shannon, C. E. (1948). A mathematical theory of communication. *Bell System Technical
   Journal*, 27: 379–423, 623–656.
 - Simpson, E. H. (1949). Measurement of diversity. *Nature*, 163: 688.

@@ -32,6 +32,7 @@ index_thresholds
 ```@docs
 modal_variability
 quadratic_variability
+tsallis_variability
 renyi_variability
 normalized_entropy
 ```
