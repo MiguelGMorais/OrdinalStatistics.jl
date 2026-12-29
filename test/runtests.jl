@@ -172,7 +172,17 @@ const CIVIL = [11, 12, 17, 3, 1, 4, 0]
         @test codual(q4; ambiguous = :upper) ≈ 0.7887 atol = 1e-4
         @test codual(q4; ambiguous = :lower) ≈ 0.2113 atol = 1e-4
         @test_throws ArgumentError codual(q4; ambiguous = :foo)
-        @test sprint(showerror, AmbiguousDualError(OrdinalDistribution(q4))) isa String
+        msg = sprint(showerror, AmbiguousDualError(OrdinalDistribution(q4)))
+        @test occursin("0.2113 or 0.7887", msg)
+        @test !occursin("question", msg)
+        # unanimous middle answer: the roots are 0 and 1
+        middle = [0, 0, 10, 0, 0]
+        @test_throws AmbiguousDualError codual(middle)
+        @test codual(middle; ambiguous = :lower) == 0
+        @test codual(middle; ambiguous = :upper) == 1
+        # a tie does not require symmetry; one more answer resolves it
+        @test_throws AmbiguousDualError codual([2, 1, 4, 0, 3])
+        @test codual([1, 2, 4, 2, 2]) ≈ 0.6113 atol = 1e-4
         # uniform: both roots equal ½, no ambiguity to resolve
         @test codual(fill(0.25, 4)) ≈ 0.5
         @test codual(fill(0.2, 5)) ≈ 0.5
@@ -210,6 +220,49 @@ const CIVIL = [11, 12, 17, 3, 1, 4, 0]
         @test_throws AmbiguousDualError composite_index(retail)
         @test composite_index(retail; ambiguous = :upper) ≈ 61.20 atol = 5e-3
         @test composite_index(retail; ambiguous = :lower) ≈ 63.38 atol = 5e-3
+        @test_throws ArgumentError composite_index(retail; ambiguous = :foo)
+
+        # the error names every tied question (retail Q1 is uniform, hence not tied)
+        caught(f, qs) = try
+            f(qs)
+            nothing
+        catch e
+            e
+        end
+        for f in (endogenous_weights, composite_index, contributions)
+            @test caught(f, retail).questions == [4]
+        end
+        survey = [[0, 0, 10, 0, 0], [0, 1, 3, 4, 2], [1, 2, 4, 2, 1]]
+        err = caught(composite_index, survey)
+        @test err.questions == [1, 3]
+        msg = sprint(showerror, err)
+        @test occursin("question 1: the codual can be 0.0 or 1.0", msg)
+        @test occursin("question 3: the codual can be 0.3631 or 0.6369", msg)
+        @test !occursin("question 2", msg)
+        # the root matters: a unanimous middle answer has weight 0 or the largest weight
+        @test composite_index(survey[1:2]; ambiguous = :lower) ≈ 67.5
+        @test composite_index(survey[1:2]; ambiguous = :upper) ≈ 54.27 atol = 5e-3
+
+        # choosing question by question
+        resolved(a) = composite_index(survey; ambiguous = a)
+        @test resolved([1 => :lower, 3 => :lower]) == resolved(:lower)
+        @test resolved([1 => :upper, 3 => :upper]) == resolved(:upper)
+        for (s1, s3) in ((:lower, :upper), (:upper, :lower))
+            c = [codual(survey[1]; ambiguous = s1), codual(survey[2]),
+                 codual(survey[3]; ambiguous = s3)]
+            choice = [1 => s1, 3 => s3]
+            @test endogenous_weights(survey; ambiguous = choice) ≈ c ./ sum(c)
+            @test resolved(choice) ≈ sum(c .* ordinal_index.(survey)) / sum(c)
+            @test resolved(Dict(choice)) == resolved(choice)
+            @test length(contributions(survey; ambiguous = choice)) == 3
+        end
+        # a tied question left out is reported; untied ones cannot be overridden
+        @test caught(qs -> composite_index(qs; ambiguous = [1 => :lower]), survey).questions == [3]
+        @test_throws ArgumentError resolved([1 => :lower, 2 => :lower, 3 => :upper])
+        @test_throws ArgumentError resolved([1 => :lower, 3 => :upper, 4 => :upper])
+        @test_throws ArgumentError resolved([1 => :lower, 1 => :upper, 3 => :upper])
+        @test_throws ArgumentError resolved([1 => :foo, 3 => :upper])
+        @test_throws ArgumentError resolved([:lower, :upper])
 
         # degenerate questionnaires
         @test_throws ArgumentError composite_index(Vector{Float64}[])

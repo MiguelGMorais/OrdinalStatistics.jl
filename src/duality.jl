@@ -1,19 +1,36 @@
 """
     AmbiguousDualError(d)
+    AmbiguousDualError(ds, questions)
 
-Thrown by [`dual`](@ref) and [`codual`](@ref) when the isotonia rule cannot assign the roots
-of the fundamental equation to the dual categories: the masses weakly below and above the
-centrum tie, and so do the numbers of categories weakly below and above it (e.g.
-`f = (½, 0, 0, ½)`). Pass `ambiguous = :lower` or `ambiguous = :upper` to choose explicitly.
+Thrown when the isotonia rule cannot assign the roots of the fundamental equation to the
+dual categories: the masses weakly below and above the centrum tie, and so do the numbers of
+categories weakly below and above it (e.g. `f = (½, 0, 0, ½)`, or all answers in the middle
+category of a scale with an odd number of categories).
+
+[`dual`](@ref) and [`codual`](@ref) throw it for a single distribution.
+[`endogenous_weights`](@ref), [`composite_index`](@ref) and [`contributions`](@ref) throw it
+with the field `questions` holding the positions of **all** unresolved tied questions. Pass
+`ambiguous = :lower` or `ambiguous = :upper` to choose a root explicitly; for a questionnaire,
+pairs such as `ambiguous = [1 => :lower, 3 => :upper]` choose question by question.
 """
-struct AmbiguousDualError{D<:OrdinalDistribution} <: Exception
-    d::D
+struct AmbiguousDualError <: Exception
+    distributions::Vector{OrdinalDistribution}
+    questions::Vector{Int}   # positions in the questionnaire; empty for a single distribution
 end
+AmbiguousDualError(d::OrdinalDistribution) = AmbiguousDualError([d], Int[])
 
 function Base.showerror(io::IO, e::AmbiguousDualError)
-    print(io, "AmbiguousDualError: the isotonia rule does not determine the dual of ", e.d,
-          ". Pass `ambiguous = :lower` (codual is the smaller root) or ",
-          "`ambiguous = :upper` (codual is the larger root).")
+    print(io, "AmbiguousDualError: the isotonia rule cannot choose the codual, because the ",
+          "answers are tied around the centrum:")
+    for (i, d) in enumerate(e.distributions)
+        lo, hi = round.(_fundamental_roots(d); digits = 4)
+        label = isempty(e.questions) ? "" : "question $(e.questions[i]): "
+        print(io, "\n  ", label, "the codual can be ", lo, " or ", hi, ", for ", d)
+    end
+    print(io, "\nBoth values are valid. Compute the result with `ambiguous = :lower` ",
+          "(smaller codual) and with `ambiguous = :upper` (larger codual), and report both.")
+    isempty(e.questions) || print(io, "\nTo choose question by question, pass one pair for ",
+          "each tied question, e.g. `ambiguous = [", first(e.questions), " => :lower, ...]`.")
 end
 
 # Roots d₋ ≤ d₊ of the fundamental equation d² − d + υ²/4 = 0.
@@ -40,6 +57,12 @@ function _isotonia(d::OrdinalDistribution, atol::Real)
     nabove > nbelow && return :lower   # respondents "off track": low position in the spectrum
     nbelow > nabove && return :upper
     return :ambiguous
+end
+
+# With υ² = 1 both roots equal ½, so a tie leaves nothing to choose.
+function _is_ambiguous(d::OrdinalDistribution; atol::Real = _default_atol(d))
+    d₋, d₊ = _fundamental_roots(d)
+    return d₊ - d₋ > atol && _isotonia(d, atol) === :ambiguous
 end
 
 """
@@ -83,8 +106,7 @@ function dual(d::OrdinalDistribution; ambiguous::Symbol = :error, atol::Real = _
     dm, dp = _fundamental_roots(d)
     side = _isotonia(d, atol)
     if side === :ambiguous
-        # with υ² = 1 both roots equal ½ and there is nothing to choose
-        dp - dm ≤ atol && return dp
+        _is_ambiguous(d; atol) || return dp
         ambiguous === :error && throw(AmbiguousDualError(d))
         side = ambiguous
     end

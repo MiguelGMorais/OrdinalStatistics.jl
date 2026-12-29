@@ -70,16 +70,71 @@ contributions(democracy)
 
 ## Ambiguous coduals
 
-If a question's codual is ambiguous (see [Ambiguous cases](@ref)), so is the c-index. The
-`ambiguous` keyword is forwarded to [`codual`](@ref):
+If a question's codual is ambiguous (see [Ambiguous cases](@ref)), so is the c-index. Suppose
+ten people answer two questions, and everyone picks the middle category in the first one.
+The error lists every tied question:
+
+```@example ci
+survey = [[0, 0, 10, 0, 0], [0, 1, 3, 4, 2]]
+try
+    composite_index(survey)
+catch err
+    showerror(stdout, err)
+end
+```
+
+Compute the index both ways with the `ambiguous` keyword:
+
+```@example ci
+composite_index(survey; ambiguous = :lower), composite_index(survey; ambiguous = :upper)
+```
+
+The gap is large because the first question has weight 0 in one case and the largest weight
+in the other:
+
+```@example ci
+endogenous_weights(survey; ambiguous = :lower), endogenous_weights(survey; ambiguous = :upper)
+```
+
+The theory does not favour either value, so report both.
+
+### Several tied questions
+
+`:lower` and `:upper` apply the same choice to every tied question. To choose question by
+question, pass one pair for each tied question. Here questions 1 and 3 are tied:
+
+```@example ci
+survey3 = [[0, 0, 10, 0, 0], [0, 1, 3, 4, 2], [1, 2, 4, 2, 1]]
+composite_index(survey3; ambiguous = [1 => :lower, 3 => :upper])
+```
+
+Every combination of choices gives a valid value:
+
+```@example ci
+for q1 in (:lower, :upper), q3 in (:lower, :upper)
+    Γ = composite_index(survey3; ambiguous = [1 => q1, 3 => q3])
+    println("question 1: ", q1, "   question 3: ", q3, "   c-index = ", round(Γ; digits = 2))
+end
+```
+
+A tied question left out of the list raises the error again, and so does listing a question
+that is not tied: there the isotonia rule already determines the codual.
+
+!!! warning "Justify the choice"
+    Choosing question by question makes it possible to pick the combination with the most
+    convenient result. State the reason for each choice, or report the smallest and the
+    largest value over all combinations.
+
+### Example: retail sentiment
+
+In the retail questionnaire of Peñaloza & Macedo (2012) only the fourth question is tied,
+and the gap is smaller:
 
 ```@example ci
 retail = [fill(0.25, 4), [0, 1, 0, 0], [0, 0, 1, 0], [0.5, 0, 0, 0.5],
           [0, 0.2, 0.8, 0], [0, 0, 0.8, 0.2], [0.2, 0, 0.8, 0], [0.1, 0.1, 0.8, 0]]
 composite_index(retail; ambiguous = :lower), composite_index(retail; ambiguous = :upper)
 ```
-
-Reporting both values makes the ambiguity explicit.
 
 ## Reference
 

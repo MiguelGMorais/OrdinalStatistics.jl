@@ -72,16 +72,26 @@ codual([0, 0, 0, 1, 0]), codual([0, 1, 0, 0, 0])
 
 ## Ambiguous cases
 
-For ``f = (\tfrac12, 0, 0, \tfrac12)`` the centrum is the pair ``\{x_2, x_3\}`` and both
-the masses and the category counts tie: the isotonia rule cannot decide. By default this
-throws an [`AmbiguousDualError`](@ref):
+Sometimes both the masses and the category counts tie, and the isotonia rule cannot decide.
+The answers are then exactly balanced around a centrum in the middle of the scale. Typical
+cases are:
+
+- **everyone picks the middle category**, e.g. ``(0, 0, 1, 0, 0)``: the roots are 0 and 1;
+- **symmetric answers**, e.g. ``(0.1, 0.2, 0.4, 0.2, 0.1)``;
+- **polarized answers**, e.g. ``(\tfrac12, 0, 0, \tfrac12)``, whose centrum is the pair
+  ``\{x_2, x_3\}``.
+
+The tie must be exact, so it is more likely in small samples: the counts `[1, 2, 4, 2, 1]`
+are ambiguous, but `[1, 2, 4, 2, 2]`, with one more answer, are not.
+
+By default an ambiguous case throws an [`AmbiguousDualError`](@ref):
 
 ```@example dual
 q4 = [0.5, 0, 0, 0.5]
 try
     codual(q4)
 catch err
-    err
+    showerror(stdout, err)
 end
 ```
 
